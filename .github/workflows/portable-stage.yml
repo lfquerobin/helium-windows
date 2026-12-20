@@ -1,0 +1,65 @@
+name: Portable Windows stage
+on:
+  workflow_call:
+    inputs:
+      resume:
+        type: boolean
+        required: true
+    outputs:
+      finished:
+        value: ${{ jobs.build.outputs.finished }}
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2025
+    outputs:
+      finished: ${{ steps.stage.outputs.finished }}
+    steps:
+      - name: Diagnose runner
+        shell: pwsh
+        run: |
+          Get-PSDrive -PSProvider FileSystem | Format-Table Name,Used,Free
+          Get-CimInstance Win32_ComputerSystem | Format-List NumberOfLogicalProcessors,TotalPhysicalMemory
+          Get-Command python,7z,git | Format-Table Name,Source
+          Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\Include" -Name
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Verify browser revision
+        shell: pwsh
+        run: |
+          git submodule status
+          if ((git -C helium-chromium rev-parse HEAD) -ne 'f896cc0a36f0bc3bddf432e923cc90c270f2ac25') { throw 'Unexpected revision' }
+      - uses: ./.github/actions/prepare-environment
+      - uses: ./.github/actions/stage
+        id: stage
+        with:
+          from_artifact: ${{ inputs.resume }}
+          package_here: true
+      - name: Package unsigned portable browser
+        if: steps.stage.outputs.finished == 'true'
+        working-directory: C:\helium-windows
+        shell: python
+        run: |
+          from scripts import OUT_DIR, BUILD_DIR
+          from scripts.installer import portable_files, filescfg
+          from zipfile import ZipFile
+          out = BUILD_DIR / 'helium-focus-x64.zip'
+          filescfg.create_archive(portable_files(OUT_DIR), (), OUT_DIR, out, None)
+          with ZipFile(out) as z:
+              assert z.testzip() is None
+              assert any(n.endswith(('chrome.exe','helium.exe')) for n in z.namelist())
+      - uses: actions/upload-artifact@v4
+        if: steps.stage.outputs.finished == 'true'
+        with:
+          name: helium-focus-x64
+          path: C:\helium-windows\build\helium-focus-x64.zip
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - name: Remaining space
+        if: always()
+        shell: pwsh
+        run: Get-PSDrive -PSProvider FileSystem | Format-Table Name,Used,Free

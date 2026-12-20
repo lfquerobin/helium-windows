@@ -93,13 +93,12 @@ async function run() {
 
     core.setOutput('finished', retCode === 0);
 
-    const package_here = retCode === 0 && core.getBooleanInput('package_here') &&
-        Date.now() / 1000 - started_at < 5 * 60 * 60;
+    const package_here = retCode === 0 && core.getBooleanInput('package_here');
     core.setOutput('package_here', package_here);
 
     if (!package_here && core.getBooleanInput('save_artifact')) {
         await exec.exec('7z', ['a', '-tzip', 'C:\\helium-windows\\artifacts.zip',
-            'C:\\helium-windows\\build\\src', '-mx=3', '-mtc=on'], {ignoreReturnCode: true});
+            'C:\\helium-windows\\build\\src', '-mx=3', '-mtc=on'], {ignoreReturnCode: false});
         for (let i = 0; i < 5; ++i) {
             try {
                 await artifact.deleteArtifact(artifactName);
@@ -108,9 +107,10 @@ async function run() {
             }
             try {
                 await artifact.uploadArtifact(artifactName, ['C:\\helium-windows\\artifacts.zip'],
-                    'C:\\helium-windows', { retentionDays: 4, compressionLevel: 0 });
+                    'C:\\helium-windows', { retentionDays: 1, compressionLevel: 0 });
                 break;
             } catch (e) {
+                if (i === 4) throw e;
                 console.error(`Upload artifact failed: ${e}`);
                 // Wait 10 seconds between the attempts
                 await new Promise(r => setTimeout(r, 10000));

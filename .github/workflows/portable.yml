@@ -1,0 +1,100 @@
+name: Helium portable x64
+on:
+  push:
+    branches: [focus-windows-x64]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: portable-x64
+  cancel-in-progress: true
+jobs:
+  stage-1:
+    if: github.repository == 'lfquerobin/helium-windows' && !github.event.repository.private
+    uses: ./.github/workflows/portable-stage.yml
+    with:
+      resume: false
+  stage-2:
+    needs: stage-1
+    if: needs.stage-1.outputs.finished == 'false'
+    uses: ./.github/workflows/portable-stage.yml
+    with:
+      resume: true
+  stage-3:
+    needs: stage-2
+    if: needs.stage-2.outputs.finished == 'false'
+    uses: ./.github/workflows/portable-stage.yml
+    with:
+      resume: true
+  stage-4:
+    needs: stage-3
+    if: needs.stage-3.outputs.finished == 'false'
+    uses: ./.github/workflows/portable-stage.yml
+    with:
+      resume: true
+  stage-5:
+    needs: stage-4
+    if: needs.stage-4.outputs.finished == 'false'
+    uses: ./.github/workflows/portable-stage.yml
+    with:
+      resume: true
+  stage-6:
+    needs: stage-5
+    if: needs.stage-5.outputs.finished == 'false'
+    uses: ./.github/workflows/portable-stage.yml
+    with:
+      resume: true
+  stage-7:
+    needs: stage-6
+    if: needs.stage-6.outputs.finished == 'false'
+    uses: ./.github/workflows/portable-stage.yml
+    with:
+      resume: true
+  stage-8:
+    needs: stage-7
+    if: needs.stage-7.outputs.finished == 'false'
+    uses: ./.github/workflows/portable-stage.yml
+    with:
+      resume: true
+  stage-9:
+    needs: stage-8
+    if: needs.stage-8.outputs.finished == 'false'
+    uses: ./.github/workflows/portable-stage.yml
+    with:
+      resume: true
+  stage-10:
+    needs: stage-9
+    if: needs.stage-9.outputs.finished == 'false'
+    uses: ./.github/workflows/portable-stage.yml
+    with:
+      resume: true
+  stage-11:
+    needs: stage-10
+    if: needs.stage-10.outputs.finished == 'false'
+    uses: ./.github/workflows/portable-stage.yml
+    with:
+      resume: true
+  stage-12:
+    needs: stage-11
+    if: needs.stage-11.outputs.finished == 'false'
+    uses: ./.github/workflows/portable-stage.yml
+    with:
+      resume: true
+  stage-13:
+    needs: stage-12
+    if: needs.stage-12.outputs.finished == 'false'
+    uses: ./.github/workflows/portable-stage.yml
+    with:
+      resume: true
+  stage-14:
+    needs: stage-13
+    if: needs.stage-13.outputs.finished == 'false'
+    uses: ./.github/workflows/portable-stage.yml
+    with:
+      resume: true
+  stage-15:
+    needs: stage-14
+    if: needs.stage-14.outputs.finished == 'false'
+    uses: ./.github/workflows/portable-stage.yml
+    with:
+      resume: true
