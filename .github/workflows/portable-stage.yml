@@ -32,6 +32,13 @@ jobs:
         run: |
           git submodule status
           if ((git -C helium-chromium rev-parse HEAD) -ne 'f896cc0a36f0bc3bddf432e923cc90c270f2ac25') { throw 'Unexpected revision' }
+      - name: Use the large runner volume for all build files
+        shell: pwsh
+        run: |
+          if ((Get-PSDrive D -ErrorAction SilentlyContinue).Free -gt (Get-PSDrive C).Free) {
+            New-Item -Type Directory -Path D:\helium-windows
+            New-Item -Type Junction -Path C:\helium-windows -Target D:\helium-windows
+          }
       - uses: ./.github/actions/prepare-environment
       - uses: ./.github/actions/stage
         id: stage

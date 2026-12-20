@@ -19,7 +19,9 @@ runs:
         if ($installer.ExitCode -notin @(0, 3010)) { throw "Windows SDK installation failed: $($installer.ExitCode)" }
     - name: Init
       shell: pwsh
-      run: Copy-Item -Path . -Destination "C:\helium-windows" -Recurse
+      run: |
+        New-Item -ItemType Directory -Force -Path "C:\helium-windows" | Out-Null
+        Get-ChildItem -Force | Copy-Item -Destination "C:\helium-windows" -Recurse -Force
     - name: Set up Node.js 24
       uses: actions/setup-node@v4
       with:
