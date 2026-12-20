@@ -97,8 +97,18 @@ async function run() {
     core.setOutput('package_here', package_here);
 
     if (!package_here && core.getBooleanInput('save_artifact')) {
-        await exec.exec('7z', ['a', '-tzip', 'C:\\helium-windows\\artifacts.zip',
-            'C:\\helium-windows\\build\\src', '-mx=3', '-mtc=on'], {ignoreReturnCode: false});
+        const zipCode = await exec.exec('7z', ['a', '-tzip', 'C:\\helium-windows\\artifacts.zip',
+            'C:\\helium-windows\\build\\src', '-mx=3', '-mtc=on'], {ignoreReturnCode: true});
+        // Chromium includes dangling symlinks in test and third-party trees.
+        if (zipCode === 1) {
+            core.warning('7-Zip reported skipped files. Checking the build checkpoint.');
+        } else if (zipCode !== 0) {
+            throw new Error('7-Zip failed with code ' + zipCode);
+        }
+        await exec.exec('python', ['-c',
+            "import zipfile; z = zipfile.ZipFile('artifacts.zip'); " +
+            "assert z.getinfo('src/out/Default/build.ninja').file_size > 0"],
+            {cwd: 'C:\\helium-windows'});
         for (let i = 0; i < 5; ++i) {
             try {
                 await artifact.deleteArtifact(artifactName);
